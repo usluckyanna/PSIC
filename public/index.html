@@ -73,10 +73,27 @@
               </div>
             </div>
           </details>
+          <section class="follow-up" aria-labelledby="follow-up-title">
+            <h3 id="follow-up-title">追问这条通知</h3>
+            <p id="follow-up-help" class="note">请勿输入姓名或学号。AI 会根据原文回答。</p>
+            <form id="follow-up-form">
+              <label class="sr-only" for="follow-up-question">关于这条通知的问题</label>
+              <textarea id="follow-up-question" rows="2" maxlength="500" required dir="auto" aria-describedby="follow-up-help" placeholder="例如：我要在哪里交作业？"></textarea>
+              <button id="follow-up-send" type="submit">发送问题</button>
+            </form>
+            <p id="follow-up-status" role="status"></p>
+            <div id="follow-up-result" class="follow-up-result" aria-live="polite" hidden>
+              <p id="follow-up-answer" dir="auto"></p>
+              <div id="follow-up-evidence" hidden>
+                <h4>原文依据</h4>
+                <blockquote id="follow-up-quote" dir="auto"></blockquote>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
     </div>
-    <footer>目前仅保存在此计算机上 · 发送时，正文和填写的截止日期会交给 AI 处理</footer>
+    <footer>目前仅保存在此计算机上 · 发送时，正文和填写的日期或问题会交给 AI 处理</footer>
   </main>
 </body>
 </html>

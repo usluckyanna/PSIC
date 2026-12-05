@@ -10,6 +10,11 @@ const send = find('send');
 const status = find('status');
 const empty = find('empty');
 const resultPanel = find('result');
+const questionForm = find('follow-up-form');
+const questionInput = find('follow-up-question');
+const questionSend = find('follow-up-send');
+const questionStatus = find('follow-up-status');
+const questionResult = find('follow-up-result');
 const fallback = '暂时无法解释这条信息。你可以先上网查找不懂的词，再向老师确认具体要求。';
 const workspace = loadWorkspace();
 
@@ -67,6 +72,15 @@ function showOriginal(note, glossary = []) {
   hint.hidden = end === 0;
 }
 
+function showFollowUp(followUp) {
+  questionResult.hidden = !followUp;
+  if (!followUp) return;
+  find('follow-up-answer').textContent = followUp.answer ??
+    '无法根据这条通知回答。请向老师确认。';
+  find('follow-up-evidence').hidden = !followUp.evidence;
+  find('follow-up-quote').textContent = followUp.evidence ?? '';
+}
+
 function showResult() {
   const saved = workspace.last;
   const result = saved?.source === source.value.trim() && saved.language === language.value &&
@@ -77,6 +91,9 @@ function showResult() {
   if (!result) return;
 
   find('summary').textContent = result.summary;
+  questionStatus.textContent = '';
+  questionInput.value = saved.followUp?.question ?? '';
+  showFollowUp(saved.followUp);
   showOriginal(saved.source, result.glossary);
   find('translation').textContent = result.translation;
   find('entered-deadline').hidden = !deadline.value;
@@ -144,13 +161,14 @@ const exampleButtons = examples.map(({ title, description, source: sample }) => 
   return button;
 });
 
+const controls = [source, deadline, language, send, ...exampleButtons, questionInput, questionSend];
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const input = source.value.trim();
   if (!input || send.disabled) return;
   const selectedLanguage = language.value;
   const selectedDeadline = deadline.value;
-  const controls = [source, deadline, language, send, ...exampleButtons];
   for (const control of controls) control.disabled = true;
   send.textContent = status.textContent = '正在思考……';
   try {
@@ -173,6 +191,43 @@ form.addEventListener('submit', async (event) => {
   } finally {
     for (const control of controls) control.disabled = false;
     send.textContent = '发送给 AI';
+  }
+});
+
+questionForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const question = questionInput.value.trim();
+  const guide = workspace.last;
+  if (questionSend.disabled || resultPanel.hidden || !guide) return;
+  if (!question) {
+    questionStatus.textContent = '请输入一个关于这条通知的问题。';
+    return;
+  }
+
+  for (const control of controls) control.disabled = true;
+  questionSend.textContent = questionStatus.textContent = '正在思考……';
+  showFollowUp();
+  const failure = '暂时无法回答。请重试，或向老师确认。';
+  try {
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ source: guide.source, language: guide.language, question }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.result || !('answer' in body.result)) {
+      questionStatus.textContent = body?.error?.message || failure;
+      return;
+    }
+    guide.followUp = { question, answer: body.result.answer, evidence: body.result.evidence };
+    showFollowUp(guide.followUp);
+    questionStatus.textContent = '';
+    save();
+  } catch {
+    questionStatus.textContent = failure;
+  } finally {
+    for (const control of controls) control.disabled = false;
+    questionSend.textContent = '发送问题';
   }
 });
 

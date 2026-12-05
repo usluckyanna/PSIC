@@ -32,9 +32,9 @@ export default async function chat(req, res) {
     return reply(res, 405, { error: { message: '请点击「发送给 AI」。' } });
   }
 
-  let source, language, deadline;
+  let source, language, deadline, question;
   try {
-    ({ source, language, deadline = '' } = await readBody(req));
+    ({ source, language, deadline = '', question } = await readBody(req));
   } catch {
     return reply(res, 400, { error: { message: '无法读取输入，请重新发送。' } });
   }
@@ -50,9 +50,13 @@ export default async function chat(req, res) {
       return reply(res, 400, { error: { message: '请选择有效的截止日期，或将它留空。' } });
     }
   }
+  if (question !== undefined &&
+      (typeof question !== 'string' || !question.trim() || question.length > 500)) {
+    return reply(res, 400, { error: { message: '请输入 500 字符以内的问题。' } });
+  }
 
   try {
-    const { result, keyError } = await requestAI(source.trim(), language, deadline);
+    const { result, keyError } = await requestAI(source.trim(), language, deadline, question?.trim());
     if (keyError) return reply(res, 502, { error: { message: keyError } });
     return reply(res, 200, { result });
   } catch {
