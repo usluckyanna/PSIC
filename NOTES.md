@@ -14,7 +14,7 @@ node --env-file=.env server/local.mjs
 "$HOME/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node" --env-file=.env server/local.mjs
 ```
 
-打开 <http://127.0.0.1:3000>。服务器端通过 `getKey()` 获取 AI 密钥，模型是 `gpt-5.6-luna`。本机的 `.env` 提供 `KEYGEN_URL` 和 `KEYGEN_TOKEN`，并由 Git 忽略。
+打开 <http://127.0.0.1:3000>。AI 通过服务器端的 `getKey()` 连接 MindDo 获取 OpenAI 密钥，模型是 `gpt-5.6-luna`。把本机 `.env` 中的两个 `paste-here` 分别替换为 `KEYGEN_URL` 和 `KEYGEN_TOKEN` 的值，然后重新启动。Git 会忽略 `.env`。MindDo 返回错误时，页面显示错误信息，运行服务器的终端会显示修复提示。
 
 目前仅保存在此计算机上。草稿和最近的指南保存在当前浏览器的 localStorage。点击发送时，通知正文、所选语言及填写的日期会交给 AI 处理。演示请使用虚构内容。
 

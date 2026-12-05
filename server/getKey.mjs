@@ -33,6 +33,8 @@ async function lookupKey(previousKey, rejectedKey) {
       }
       return value;
     };
+    const fix = redact(result?.error?.fix, '');
+    if (fix) console.error('MindDo lookup fix:', fix);
     throw new Error(redact(result?.error?.message, 'MindDo could not provide an AI key.'));
   }
 
