@@ -47,6 +47,7 @@ function showResult() {
     steps.append(item);
   }
   const questions = find('questions');
+  find('check').hidden = !result.questions.length && !result.omittedSteps;
   questions.replaceChildren();
   questions.hidden = !result.questions.length;
   for (const question of result.questions) {
