@@ -19,6 +19,38 @@ for (const name of languages) language.add(new Option(name, name));
 language.value = workspace.language ?? '简体中文';
 if (!language.value) language.selectedIndex = 0;
 
+function showOriginal(note, glossary = []) {
+  const original = find('original-note');
+  const terms = glossary.map(entry => ({ ...entry, start: note.indexOf(entry.term) }))
+    .filter(entry => entry.start >= 0)
+    .sort((a, b) => a.start - b.start || b.term.length - a.term.length);
+  original.replaceChildren();
+  let end = 0;
+  for (const { term, meaning, start } of terms) {
+    if (start < end) continue;
+    const button = document.createElement('button');
+    const definition = document.createElement('span');
+    button.type = 'button';
+    button.className = 'glossary-term';
+    button.textContent = term;
+    definition.className = 'glossary-meaning';
+    definition.id = `meaning-${start}`;
+    definition.dir = 'auto';
+    definition.hidden = true;
+    definition.textContent = meaning;
+    button.setAttribute('aria-controls', definition.id);
+    button.setAttribute('aria-expanded', 'false');
+    button.addEventListener('click', () => {
+      definition.hidden = !definition.hidden;
+      button.setAttribute('aria-expanded', String(!definition.hidden));
+    });
+    original.append(note.slice(end, start), button, definition);
+    end = start + term.length;
+  }
+  original.append(note.slice(end));
+  find('glossary-hint').hidden = end === 0;
+}
+
 function showResult() {
   const saved = workspace.last;
   const result = saved?.source === source.value.trim() && saved.language === language.value &&
@@ -29,7 +61,7 @@ function showResult() {
   if (!result) return;
 
   find('summary').textContent = result.summary;
-  find('original-note').textContent = saved.source;
+  showOriginal(saved.source, result.glossary);
   find('translation').textContent = result.translation;
   find('entered-deadline').hidden = !deadline.value;
   const date = find('deadline-value');

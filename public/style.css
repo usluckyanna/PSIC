@@ -61,6 +61,23 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; }
 }
 .comparison h3 { margin: 0 0 .35rem; }
 .comparison p { margin: 0; white-space: pre-wrap; }
+.comparison #glossary-hint { margin-bottom: .4rem; }
+.glossary-term {
+  max-width: 100%;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  color: var(--blue);
+  background: #eaf3ff;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+.glossary-meaning {
+  margin-inline: .25em;
+  padding: .1em .25em;
+  border-radius: 3px;
+  background: #fff3d7;
+}
 footer { padding-top: 16px; }
 :focus-visible { outline: 3px solid #3d77de; outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
