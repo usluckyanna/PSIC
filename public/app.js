@@ -21,12 +21,27 @@ if (!language.value) language.selectedIndex = 0;
 
 function showOriginal(note, glossary = []) {
   const original = find('original-note');
-  const terms = glossary.map(entry => ({ ...entry, start: note.indexOf(entry.term) }))
-    .filter(entry => entry.start >= 0)
-    .sort((a, b) => a.start - b.start || b.term.length - a.term.length);
-  original.replaceChildren();
+  const hint = find('glossary-hint');
+  if (!glossary.length || typeof Intl.Segmenter !== 'function') {
+    original.textContent = note;
+    hint.hidden = true;
+    return;
+  }
+  const words = new Intl.Segmenter(undefined, { granularity: 'word' }).segment(note);
+  const boundaries = new Set(Array.from(words, part => part.index));
+  boundaries.add(note.length);
+  const matches = [];
+  for (const { term, meaning } of glossary) {
+    for (let start = note.indexOf(term); term && start !== -1; start = note.indexOf(term, start + 1)) {
+      if (boundaries.has(start) && boundaries.has(start + term.length)) {
+        matches.push({ term, meaning, start });
+      }
+    }
+  }
+  matches.sort((a, b) => a.start - b.start || b.term.length - a.term.length);
+  const content = document.createDocumentFragment();
   let end = 0;
-  for (const { term, meaning, start } of terms) {
+  for (const { term, meaning, start } of matches) {
     if (start < end) continue;
     const button = document.createElement('button');
     const definition = document.createElement('span');
@@ -44,11 +59,12 @@ function showOriginal(note, glossary = []) {
       definition.hidden = !definition.hidden;
       button.setAttribute('aria-expanded', String(!definition.hidden));
     });
-    original.append(note.slice(end, start), button, definition);
+    content.append(note.slice(end, start), button, definition);
     end = start + term.length;
   }
-  original.append(note.slice(end));
-  find('glossary-hint').hidden = end === 0;
+  content.append(note.slice(end));
+  original.replaceChildren(content);
+  hint.hidden = end === 0;
 }
 
 function showResult() {
