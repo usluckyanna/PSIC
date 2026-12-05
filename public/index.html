@@ -59,7 +59,19 @@
             <ul id="questions"></ul>
             <p id="omitted" hidden>有些建议找不到对应的原文，已从清单中省略。</p>
           </aside>
-          <details><summary>查看完整翻译</summary><p id="translation" dir="auto"></p></details>
+          <details open>
+            <summary>对照原文和完整翻译</summary>
+            <div class="comparison">
+              <div>
+                <h3>老师的原文</h3>
+                <p id="original-note" dir="auto"></p>
+              </div>
+              <div>
+                <h3>AI 翻译</h3>
+                <p id="translation" dir="auto"></p>
+              </div>
+            </div>
+          </details>
         </div>
       </section>
     </div>

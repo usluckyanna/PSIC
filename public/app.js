@@ -29,6 +29,7 @@ function showResult() {
   if (!result) return;
 
   find('summary').textContent = result.summary;
+  find('original-note').textContent = saved.source;
   find('translation').textContent = result.translation;
   find('entered-deadline').hidden = !deadline.value;
   const date = find('deadline-value');

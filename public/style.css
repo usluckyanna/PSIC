@@ -46,7 +46,21 @@ li + li { margin-top: .5rem; }
 .check ul { margin-bottom: 0; }
 details { padding: 8px 0; }
 summary { cursor: pointer; color: var(--blue); font-weight: 700; }
-#translation { white-space: pre-wrap; }
+.comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+.comparison > div {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #f8fbff;
+}
+.comparison h3 { margin: 0 0 .35rem; }
+.comparison p { margin: 0; white-space: pre-wrap; }
 footer { padding-top: 16px; }
 :focus-visible { outline: 3px solid #3d77de; outline-offset: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
