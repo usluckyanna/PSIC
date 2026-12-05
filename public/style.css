@@ -81,9 +81,10 @@ summary { cursor: pointer; color: var(--blue); font-weight: 700; }
 .follow-up { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--border); }
 .follow-up textarea { min-height: 72px; }
 #follow-up-send { margin-top: 8px; }
-.follow-up-result { margin-top: 12px; padding: 12px; border-radius: 9px; background: #f4f7fb; }
+.follow-up-result { margin-top: 12px; padding: 12px; border-radius: 9px; background: #f4f7fb; overflow-wrap: anywhere; }
 .follow-up-result p, .follow-up-result h4, .follow-up-result blockquote { margin: 0; }
 .follow-up-result h4 { margin-top: .6em; font-size: .875rem; }
+.follow-up-result > h4:first-child { margin-top: 0; }
 .follow-up-result blockquote { color: var(--muted); white-space: pre-wrap; }
 footer { padding-top: 16px; }
 :focus-visible { outline: 3px solid #3d77de; outline-offset: 3px; }

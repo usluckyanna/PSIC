@@ -75,6 +75,7 @@ function showOriginal(note, glossary = []) {
 function showFollowUp(followUp) {
   questionResult.hidden = !followUp;
   if (!followUp) return;
+  find('follow-up-asked').textContent = followUp.question;
   find('follow-up-answer').textContent = followUp.answer ??
     '无法根据这条通知回答。请向老师确认。';
   find('follow-up-evidence').hidden = !followUp.evidence;
@@ -206,7 +207,6 @@ questionForm.addEventListener('submit', async (event) => {
 
   for (const control of controls) control.disabled = true;
   questionSend.textContent = questionStatus.textContent = '正在思考……';
-  showFollowUp();
   const failure = '暂时无法回答。请重试，或向老师确认。';
   try {
     const response = await fetch('/api/chat', {
