@@ -61,9 +61,14 @@
           </div>
           <p id="saved-guide-status" role="status"></p>
           <p id="entered-deadline" hidden>你填写的截止日期：<time id="deadline-value"></time></p>
-          <h3>行动清单</h3>
+          <div class="checklist-heading">
+            <h3>行动清单</h3>
+            <button id="copy-steps" type="button" hidden>复制行动清单</button>
+          </div>
           <p id="no-steps" hidden>原文没有可列出的明确行动。</p>
           <ul id="steps"></ul>
+          <p id="copy-steps-status" role="status"></p>
+          <textarea id="copy-steps-text" rows="5" aria-label="可手动复制的行动清单" readonly hidden></textarea>
           <aside id="check" class="check" hidden>
             <h3>请向老师核对</h3>
             <ul id="questions"></ul>

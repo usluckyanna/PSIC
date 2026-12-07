@@ -18,6 +18,9 @@ const questionResult = find('follow-up-result');
 const saveButton = find('save-guide');
 const saveStatus = find('saved-guide-status');
 const savedList = find('saved-guides-list');
+const copyButton = find('copy-steps');
+const copyStatus = find('copy-steps-status');
+const copyText = find('copy-steps-text');
 const fallback = '暂时无法解释这条信息。你可以先上网查找不懂的词，再向老师确认具体要求。';
 const workspace = loadWorkspace();
 
@@ -93,6 +96,8 @@ function showResult() {
   empty.hidden = Boolean(result);
   resultPanel.hidden = !result;
   saveStatus.textContent = '';
+  copyStatus.textContent = '';
+  copyText.hidden = true;
   if (!result) return;
 
   find('summary').textContent = result.summary;
@@ -106,6 +111,7 @@ function showResult() {
   date.dateTime = deadline.value;
   date.textContent = deadline.value;
   find('no-steps').hidden = result.steps.length > 0;
+  copyButton.hidden = !result.steps.length;
   find('omitted').hidden = !result.omittedSteps;
   const steps = find('steps');
   steps.replaceChildren();
@@ -128,6 +134,32 @@ function showResult() {
     questions.append(item);
   }
 }
+
+copyButton.addEventListener('click', async () => {
+  const guide = workspace.last;
+  if (resultPanel.hidden || !guide?.result.steps.length) return;
+
+  const lines = ['行动清单'];
+  if (guide.deadline) lines.push(`你填写的截止日期：${guide.deadline}`);
+  for (const { action, evidence } of guide.result.steps) {
+    lines.push(`- ${action}`, `  原文：${evidence}`);
+  }
+  lines.push('', 'AI 可能会误解这条通知。请对照老师的原文核对日期和要求。');
+  const text = lines.join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    if (workspace.last !== guide || resultPanel.hidden) return;
+    copyText.hidden = true;
+    copyStatus.textContent = '行动清单已复制。';
+  } catch {
+    if (workspace.last !== guide || resultPanel.hidden) return;
+    copyText.value = text;
+    copyText.hidden = false;
+    copyStatus.textContent = '浏览器未能自动复制。请手动复制下面的文字。';
+    copyText.focus();
+    copyText.select();
+  }
+});
 
 function save() {
   workspace.source = source.value;
