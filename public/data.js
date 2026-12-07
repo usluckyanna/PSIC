@@ -1,4 +1,5 @@
 const storageKey = 'workguide.v1';
+const savedGuidesKey = 'workguide.saved-guides.v1';
 
 export const examples = [
   {
@@ -23,4 +24,20 @@ export function loadWorkspace() {
 
 export function saveWorkspace(workspace) {
   localStorage.setItem(storageKey, JSON.stringify(workspace));
+}
+
+export function loadSavedGuides() {
+  try {
+    const guides = JSON.parse(localStorage.getItem(savedGuidesKey));
+    return Array.isArray(guides) ? guides : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveGuide(guide) {
+  const otherGuides = loadSavedGuides().filter(saved =>
+    saved.source !== guide.source || saved.language !== guide.language ||
+    (saved.deadline ?? '') !== (guide.deadline ?? ''));
+  localStorage.setItem(savedGuidesKey, JSON.stringify([guide, ...otherGuides]));
 }

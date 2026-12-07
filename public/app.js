@@ -1,4 +1,4 @@
-import { examples, loadWorkspace, saveWorkspace } from './data.js';
+import { examples, loadSavedGuides, loadWorkspace, saveGuide, saveWorkspace } from './data.js';
 import { languages } from './languages.mjs';
 
 const find = (id) => document.getElementById(id);
@@ -15,6 +15,9 @@ const questionInput = find('follow-up-question');
 const questionSend = find('follow-up-send');
 const questionStatus = find('follow-up-status');
 const questionResult = find('follow-up-result');
+const saveButton = find('save-guide');
+const saveStatus = find('saved-guide-status');
+const savedList = find('saved-guides-list');
 const fallback = '暂时无法解释这条信息。你可以先上网查找不懂的词，再向老师确认具体要求。';
 const workspace = loadWorkspace();
 
@@ -89,6 +92,7 @@ function showResult() {
     ? saved.result : null;
   empty.hidden = Boolean(result);
   resultPanel.hidden = !result;
+  saveStatus.textContent = '';
   if (!result) return;
 
   find('summary').textContent = result.summary;
@@ -142,6 +146,46 @@ function updateInput() {
   save();
 }
 
+function showSavedGuides() {
+  const guides = loadSavedGuides();
+  savedList.replaceChildren();
+  savedList.hidden = !guides.length;
+  find('saved-guides-empty').hidden = Boolean(guides.length);
+  for (const guide of guides) {
+    const item = document.createElement('li');
+    const button = document.createElement('button');
+    const languageLabel = document.createElement('small');
+    const preview = guide.source.replace(/\s+/g, ' ');
+    const title = Array.from(preview).slice(0, 64).join('');
+    button.type = 'button';
+    button.className = 'saved-guide-button';
+    button.textContent = title + (title.length < preview.length ? '…' : '');
+    languageLabel.textContent = [guide.language, guide.deadline].filter(Boolean).join(' · ');
+    button.append(languageLabel);
+    button.addEventListener('click', () => {
+      source.value = guide.source;
+      language.value = guide.language;
+      deadline.value = guide.deadline ?? '';
+      workspace.last = { ...guide };
+      updateInput();
+      find('result-title').focus();
+    });
+    item.append(button);
+    savedList.append(item);
+  }
+}
+
+saveButton.addEventListener('click', () => {
+  if (resultPanel.hidden || !workspace.last) return;
+  try {
+    saveGuide(workspace.last);
+    showSavedGuides();
+    saveStatus.textContent = '已保存到此浏览器。';
+  } catch {
+    saveStatus.textContent = '无法保存。请检查浏览器是否允许网站保存数据。';
+  }
+});
+
 source.addEventListener('input', updateInput);
 deadline.addEventListener('input', updateInput);
 language.addEventListener('change', updateInput);
@@ -162,7 +206,13 @@ const exampleButtons = examples.map(({ title, description, source: sample }) => 
   return button;
 });
 
-const controls = [source, deadline, language, send, ...exampleButtons, questionInput, questionSend];
+const controls = [source, deadline, language, send, ...exampleButtons, questionInput, questionSend, saveButton];
+
+function setBusy(busy) {
+  for (const control of [...controls, ...savedList.querySelectorAll('button')]) {
+    control.disabled = busy;
+  }
+}
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -170,7 +220,7 @@ form.addEventListener('submit', async (event) => {
   if (!input || send.disabled) return;
   const selectedLanguage = language.value;
   const selectedDeadline = deadline.value;
-  for (const control of controls) control.disabled = true;
+  setBusy(true);
   send.textContent = status.textContent = '正在思考……';
   try {
     const response = await fetch('/api/chat', {
@@ -190,7 +240,7 @@ form.addEventListener('submit', async (event) => {
   } catch {
     status.textContent = fallback;
   } finally {
-    for (const control of controls) control.disabled = false;
+    setBusy(false);
     send.textContent = '发送给 AI';
   }
 });
@@ -205,7 +255,7 @@ questionForm.addEventListener('submit', async (event) => {
     return;
   }
 
-  for (const control of controls) control.disabled = true;
+  setBusy(true);
   questionSend.textContent = questionStatus.textContent = '正在思考……';
   const failure = '暂时无法回答。请重试，或向老师确认。';
   try {
@@ -226,9 +276,10 @@ questionForm.addEventListener('submit', async (event) => {
   } catch {
     questionStatus.textContent = failure;
   } finally {
-    for (const control of controls) control.disabled = false;
+    setBusy(false);
     questionSend.textContent = '发送问题';
   }
 });
 
 showResult();
+showSavedGuides();

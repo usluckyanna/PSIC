@@ -41,16 +41,25 @@
           <h3 id="examples-title">试用虚构示例</h3>
           <div id="examples"></div>
         </section>
+        <section class="saved-guides" aria-labelledby="saved-guides-title">
+          <h3 id="saved-guides-title">已保存的指南</h3>
+          <p id="saved-guides-empty" class="note">保存的指南会出现在这里。</p>
+          <ul id="saved-guides-list" hidden></ul>
+        </section>
       </section>
 
       <section class="panel results" aria-labelledby="result-title">
-        <h2 id="result-title">学习指南</h2>
+        <h2 id="result-title" tabindex="-1">学习指南</h2>
         <p class="check"><strong>AI 可能会误解这条通知。</strong> 请对照老师的原文核对日期和要求，有疑问就问老师。</p>
         <p id="status" role="status"></p>
         <div id="empty">发送后，你会在这里看到解释、翻译和行动清单。</div>
         <div id="result" hidden>
           <p id="summary" dir="auto"></p>
-          <a class="follow-up-link" href="#follow-up-question">追问这条通知</a>
+          <div class="guide-actions">
+            <a class="follow-up-link" href="#follow-up-question">追问这条通知</a>
+            <button id="save-guide" type="button">保存这份指南</button>
+          </div>
+          <p id="saved-guide-status" role="status"></p>
           <p id="entered-deadline" hidden>你填写的截止日期：<time id="deadline-value"></time></p>
           <h3>行动清单</h3>
           <p id="no-steps" hidden>原文没有可列出的明确行动。</p>
