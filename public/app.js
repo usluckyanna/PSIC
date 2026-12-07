@@ -1,5 +1,5 @@
 import { examples, loadSavedGuides, loadWorkspace, saveGuide, saveWorkspace } from './data.js';
-import { languages } from './languages.mjs';
+import { languages, speechLocales } from './languages.mjs';
 
 const find = (id) => document.getElementById(id);
 const form = find('work');
@@ -21,6 +21,10 @@ const savedList = find('saved-guides-list');
 const copyButton = find('copy-steps');
 const copyStatus = find('copy-steps-status');
 const copyText = find('copy-steps-text');
+const readButton = find('read-summary');
+const speechStatus = find('speech-status');
+const speech = window.speechSynthesis;
+let reading;
 const fallback = '暂时无法解释这条信息。你可以先上网查找不懂的词，再向老师确认具体要求。';
 const workspace = loadWorkspace();
 
@@ -29,6 +33,7 @@ deadline.value = workspace.deadline ?? '';
 for (const name of languages) language.add(new Option(name, name));
 language.value = workspace.language ?? '简体中文';
 if (!language.value) language.selectedIndex = 0;
+speech?.getVoices();
 
 function showOriginal(note, glossary = []) {
   const original = find('original-note');
@@ -88,7 +93,58 @@ function showFollowUp(followUp) {
   find('follow-up-quote').textContent = followUp.evidence ?? '';
 }
 
+function stopReading() {
+  if (!reading) return;
+  reading = undefined;
+  readButton.textContent = '朗读解释';
+  speech.cancel();
+}
+
+readButton.addEventListener('click', () => {
+  if (reading) {
+    stopReading();
+    speechStatus.textContent = '已停止朗读。';
+    return;
+  }
+  if (!speech || typeof SpeechSynthesisUtterance !== 'function') {
+    speechStatus.textContent = '此浏览器不支持朗读。你可以继续阅读上方的解释。';
+    return;
+  }
+  const guide = workspace.last;
+  if (resultPanel.hidden || !guide) return;
+
+  const locale = speechLocales[guide.language].toLowerCase();
+  const primaryLanguage = (tag) => tag.split('-')[0].replace(/^tl$/, 'fil');
+  const voices = speech.getVoices().filter(voice => voice.localService);
+  const voice = voices.find(item => item.lang.toLowerCase() === locale) ??
+    voices.find(item => primaryLanguage(item.lang.toLowerCase()) === primaryLanguage(locale));
+  if (!voice) {
+    speechStatus.textContent = '设备上没有找到此语言的朗读语音。你可以继续阅读上方的解释。';
+    return;
+  }
+
+  const utterance = new SpeechSynthesisUtterance(guide.result.summary);
+  utterance.lang = voice.lang;
+  utterance.voice = voice;
+  reading = utterance;
+  readButton.textContent = '停止朗读';
+  speechStatus.textContent = '';
+  function finish(message) {
+    if (reading !== utterance) return;
+    reading = undefined;
+    readButton.textContent = '朗读解释';
+    speechStatus.textContent = message;
+  }
+  utterance.onend = () => finish('');
+  utterance.onerror = () => finish('暂时无法朗读。你可以重试，或阅读上方的解释。');
+  speech.speak(utterance);
+});
+
+window.addEventListener('pagehide', stopReading);
+
 function showResult() {
+  stopReading();
+  speechStatus.textContent = '';
   const saved = workspace.last;
   const result = saved?.source === source.value.trim() && saved.language === language.value &&
     (saved.deadline ?? '') === deadline.value
