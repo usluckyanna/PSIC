@@ -41,6 +41,8 @@ node --env-file=.env server/local.mjs
 
 ## 部署到 Vercel
 
+正式网站：[WorkGuide](https://workguide-omega.vercel.app)。2026 年 12 月 12 日在正式网站用虚构作业照片验证了文字识别、翻译、截止日期和带原文依据的追问。
+
 1. 在 Vercel 选择 **Add New → Project**，导入 GitHub 上的 `usluckyanna/PSIC`。使用仓库根目录，保留默认安装与构建设置。
 2. 在 **Environment Variables** 中添加 `KEYGEN_URL` 和 `KEYGEN_TOKEN`，为 **Production** 启用。如果需要在预览网址上使用 AI，也为 **Preview** 启用。直接在 Vercel 中填值。变量改动后需要重新部署。
 3. 点 **Deploy**。打开 Vercel 提供的网址，用「科学作业」确认 AI 返回指南，再刷新页面确认浏览器保存有效。
