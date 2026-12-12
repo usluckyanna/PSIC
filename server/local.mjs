@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import chat from '../api/chat.mjs';
+import photo from '../api/photo.mjs';
 
 const assets = new Map([
   ['/', ['index.html', 'text/html']],
@@ -13,6 +14,7 @@ const assets = new Map([
 createServer(async (req, res) => {
   const path = req.url.split('?')[0];
   if (path === '/api/chat') return chat(req, res);
+  if (path === '/api/photo') return photo(req, res);
   const asset = assets.get(path);
   if (!asset || !['GET', 'HEAD'].includes(req.method)) {
     res.writeHead(404).end('Not found');

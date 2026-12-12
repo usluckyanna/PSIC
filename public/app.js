@@ -25,6 +25,16 @@ const readButton = find('read-summary');
 const speechStatus = find('speech-status');
 const speech = window.speechSynthesis;
 let reading;
+const photoInput = find('note-photo');
+const photoPreview = find('photo-preview');
+const photoScan = find('photo-scan');
+const photoStatus = find('photo-status');
+const photoReview = find('photo-review');
+const photoText = find('photo-text');
+const photoUse = find('photo-use');
+const photoTypes = ['image/jpeg', 'image/png', 'image/webp'];
+let photoFile;
+let photoUrl;
 const fallback = '暂时无法解释这条信息。你可以先上网查找不懂的词，再向老师确认具体要求。';
 const workspace = loadWorkspace();
 
@@ -294,13 +304,104 @@ const exampleButtons = examples.map(({ title, description, source: sample }) => 
   return button;
 });
 
-const controls = [source, deadline, language, send, ...exampleButtons, questionInput, questionSend, saveButton];
+const controls = [source, deadline, language, send, ...exampleButtons, questionInput, questionSend,
+  saveButton, photoInput, photoText];
 
 function setBusy(busy) {
   for (const control of [...controls, ...savedList.querySelectorAll('button')]) {
     control.disabled = busy;
   }
+  photoScan.disabled = busy || !photoFile;
+  photoUse.disabled = busy || !photoText.value.trim();
 }
+
+photoInput.addEventListener('change', () => {
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = undefined;
+  photoFile = undefined;
+  photoPreview.hidden = true;
+  photoPreview.removeAttribute('src');
+  photoReview.hidden = true;
+  photoText.value = '';
+  photoUse.disabled = photoScan.disabled = true;
+  photoStatus.textContent = '';
+  const file = photoInput.files[0];
+  if (!file) return;
+  if (!photoTypes.includes(file.type) || !file.size || file.size > 15 * 1024 * 1024) {
+    photoStatus.textContent = '请选择不超过 15 MB 的 JPG、PNG 或 WebP 照片。';
+    return;
+  }
+  photoFile = file;
+  photoUrl = URL.createObjectURL(file);
+  photoPreview.src = photoUrl;
+  photoPreview.hidden = false;
+  photoScan.disabled = false;
+});
+
+async function preparePhoto(file) {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext('2d');
+    context.fillStyle = 'white';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  } finally {
+    bitmap.close();
+  }
+}
+
+find('photo-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (photoScan.disabled || !photoFile) return;
+  setBusy(true);
+  photoStatus.textContent = '正在识别照片……';
+  photoReview.hidden = true;
+  photoText.value = '';
+  const failure = '暂时无法识别照片。请换一张清晰的照片，或直接输入文字。';
+  try {
+    const image = await preparePhoto(photoFile);
+    if (image.length > 'data:image/jpeg;base64,'.length + Math.ceil(2 * 1024 * 1024 / 3) * 4) {
+      photoStatus.textContent = '照片处理后仍然太大。请裁剪到需要翻译的部分。';
+      return;
+    }
+    const response = await fetch('/api/photo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || typeof body?.text !== 'string' || !body.text.trim()) {
+      photoStatus.textContent = body?.error?.message || failure;
+      return;
+    }
+    photoText.value = body.text;
+    photoReview.hidden = false;
+    photoStatus.textContent = '识别完成。请核对文字，再填入原文框。';
+  } catch {
+    photoStatus.textContent = failure;
+  } finally {
+    setBusy(false);
+  }
+});
+
+photoText.addEventListener('input', () => {
+  photoUse.disabled = !photoText.value.trim();
+});
+
+photoUse.addEventListener('click', () => {
+  const text = photoText.value.trim();
+  if (!text) return;
+  if (source.value.trim() && source.value.trim() !== text &&
+      !window.confirm('用核对后的照片文字替换当前原文？')) return;
+  source.value = text;
+  updateInput();
+  source.focus();
+});
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();

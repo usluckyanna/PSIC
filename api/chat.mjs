@@ -1,30 +1,9 @@
 import { requestAI } from '../server/requestAI.mjs';
 import { languages } from '../public/languages.mjs';
+import { readBody, reply } from '../server/http.mjs';
 
 const maxBodyBytes = 32 * 1024;
 const fallback = '暂时无法解释这条信息。你可以先上网查找不懂的词，再向老师确认具体要求。';
-
-function reply(res, status, body) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json; charset=utf-8',
-    'Cache-Control': 'no-store',
-  });
-  res.end(JSON.stringify(body));
-}
-
-async function readBody(req) {
-  if (Number(req.headers['content-length']) > maxBodyBytes) throw new Error('Body too large');
-  const body = req.body;
-  if (body !== undefined) return typeof body === 'string' ? JSON.parse(body) : body;
-  let size = 0;
-  const chunks = [];
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > maxBodyBytes) throw new Error('Body too large');
-    chunks.push(chunk);
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-}
 
 export default async function chat(req, res) {
   if (req.method !== 'POST') {
@@ -34,7 +13,7 @@ export default async function chat(req, res) {
 
   let source, language, deadline, question;
   try {
-    ({ source, language, deadline = '', question } = await readBody(req));
+    ({ source, language, deadline = '', question } = await readBody(req, maxBodyBytes));
   } catch {
     return reply(res, 400, { error: { message: '无法读取输入，请重新发送。' } });
   }
